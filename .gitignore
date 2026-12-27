@@ -1,0 +1,29 @@
+# Build output, recreated by cargo build
+/target/
+
+# Speech recognition, downloaded by scripts/get-models.ps1
+/models/
+
+# Python and the voice packages, installed by scripts/get-voice.ps1
+/voice-env/
+__pycache__/
+
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Personal data and logs
+/conversation.json
+/settings.json
+*.log
+
+# Editors, tools and Windows
+.vs/
+.vscode/
+.idea/
+.claude/settings.local.json
+.playwright-mcp/
+Thumbs.db
+Desktop.ini
