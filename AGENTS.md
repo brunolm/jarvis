@@ -16,7 +16,7 @@ Needs Windows, an NVIDIA GPU, and these tools:
 - [Claude Code](https://code.claude.com), signed in, with `claude` on `PATH`
 
 ```powershell
-.\scripts\get-models.ps1    # speech recognition, about 1.6 GB, into models\
+.\scripts\get-models.ps1    # speech recognition, about 0.9 GB, into models\
 .\scripts\get-voice.ps1     # voice packages and model, about 7 GB, into voice-env\ and the Hugging Face cache
 cargo run --release
 ```
@@ -26,7 +26,7 @@ None of these are in Git:
 | Path | What it is | How to get it |
 | --- | --- | --- |
 | `target\` | Build output | `cargo build --release` |
-| `models\` | Whisper large-v3-turbo, a CUDA build of whisper.cpp, and the Silero voice detector | `get-models.ps1`, which checks SHA-256 hashes |
+| `models\` | Whisper small.en, a CUDA build of whisper.cpp, and the Silero voice detector | `get-models.ps1`, which checks SHA-256 hashes |
 | `voice-env\` | Python 3.12 with PyTorch and `faster-qwen3-tts` | `get-voice.ps1` |
 
 The voice model, `Qwen/Qwen3-TTS-12Hz-1.7B-Base`, is downloaded to the Hugging Face cache in the user folder.
@@ -95,8 +95,8 @@ Conversation, settings, and `voice.log` are in `%LOCALAPPDATA%\Jarvis`.
 - **Jarvis can hear itself:** nothing it says on its own may contain a command. A test checks the phrases.
 - **Chat is untrusted:** viewers write it. Keep it inside `<live_chat>` with angle brackets removed, and
   keep Claude running without tools.
-- **Whisper gets no prompt hint:** with one, noise is transcribed as commands. Add misheard names to the
-  list in `command.rs` instead.
+- **Whisper needs its word hint:** `EXPECTED_WORDS` in `speech.rs` is what makes small.en hear "Claude".
+  large-v3-turbo transcribes noise as "Claude, sleep" with the same hint, so test a new model on noise.
 - **Answers are spoken:** prompts must keep asking for short plain text without Markdown.
 - **Pinned versions:** `get-voice.ps1` pins `transformers` because newer versions break the voice.
   `.cargo\config.toml` links the C runtime statically because the sherpa-onnx libraries do.

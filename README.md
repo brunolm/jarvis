@@ -7,7 +7,7 @@ A Windows desktop app that listens for "Hey Claude" and shows Claude's answer.
 Needs Rust, PowerShell 7, an NVIDIA GPU, and [Claude Code](https://code.claude.com) signed in and on `PATH`.
 
 ```powershell
-.\scripts\get-models.ps1   # once, downloads about 1.6 GB
+.\scripts\get-models.ps1   # once, downloads about 0.9 GB
 .\scripts\get-voice.ps1    # once, downloads about 7 GB; needs uv
 cargo run --release
 ```
@@ -31,7 +31,7 @@ asleep, because it has to hear the wake phrase.
 
 ## How it works
 
-Microphone → Silero voice detection → Whisper large-v3-turbo on the GPU → command parser → `claude -p`
+Microphone → Silero voice detection → Whisper small.en on the GPU → command parser → `claude -p`
 
 Speech recognition runs on this machine and is set to English. It uses the default Windows
 microphone; a headset is much more accurate than a laptop microphone across the room. Only the text of a question is sent to

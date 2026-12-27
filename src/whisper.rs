@@ -21,7 +21,8 @@ pub struct WhisperServer {
 
 impl WhisperServer {
     /// Returns once the model is loaded and has answered a first request.
-    pub fn start(executable: &Path, model: &Path) -> Result<Self> {
+    /// `expected_words` steers recognition towards names and commands it would otherwise mishear.
+    pub fn start(executable: &Path, model: &Path, expected_words: &str) -> Result<Self> {
         let port = free_port()?;
         let mut command = Command::new(executable);
         command
@@ -29,6 +30,7 @@ impl WhisperServer {
             .arg(model)
             .args(["--host", "127.0.0.1", "--port", &port.to_string()])
             .args(["--language", "en", "--no-timestamps", "--flash-attn"])
+            .args(["--prompt", expected_words])
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null());

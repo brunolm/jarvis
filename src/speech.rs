@@ -12,8 +12,12 @@ const END_OF_SPEECH_SECONDS: f32 = 0.7;
 pub const MAX_UTTERANCE_SECONDS: f32 = 30.0;
 
 const VAD_MODEL: &str = r"models\silero_vad.onnx";
-const WHISPER_MODEL: &str = r"models\ggml-large-v3-turbo-q8_0.bin";
+const WHISPER_MODEL: &str = r"models\ggml-small.en-q5_1.bin";
 const WHISPER_SERVER: &str = r"models\whisper-cuda\Release\whisper-server.exe";
+/// Without these words the small model hears "Claude" as "plot" or "blood". Larger Whisper models turn
+/// background noise into the words listed here, so recheck noise when changing the model.
+const EXPECTED_WORDS: &str = "Hey Claude. Hey Jarvis. Claude, stop. Claude, place. Claude, sleep. \
+    Jarvis, wake up. Claude, chat off. Claude, seriousness 50%. Destiny, Forsen, Duke Nukem, Hasan.";
 
 /// On-device speech recognition; audio never leaves the machine.
 pub struct SpeechEngine {
@@ -29,7 +33,7 @@ impl SpeechEngine {
         let whisper_model = find_nearby(WHISPER_MODEL).context(MISSING)?;
         let whisper_server = find_nearby(WHISPER_SERVER).context(MISSING)?;
         Ok(Self {
-            whisper: WhisperServer::start(&whisper_server, &whisper_model)?,
+            whisper: WhisperServer::start(&whisper_server, &whisper_model, EXPECTED_WORDS)?,
             vad_model: vad_model.to_string_lossy().into_owned(),
         })
     }
