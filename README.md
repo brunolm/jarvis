@@ -2,6 +2,8 @@
 
 A Windows desktop app that listens for "Hey Claude" and shows Claude's answer.
 
+<img width="1523" height="905" alt="jarvis" src="https://github.com/user-attachments/assets/0e9034f2-975c-4c9d-a159-7ba8a8cf8448" />
+
 ## Setup
 
 Needs Rust, PowerShell 7, an NVIDIA GPU, and [Claude Code](https://code.claude.com) signed in and on `PATH`.
