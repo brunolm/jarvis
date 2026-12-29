@@ -156,9 +156,8 @@ impl eframe::App for App {
                 .frame(panel)
                 .default_size(LEFT_WIDTH)
                 .show(ui, |ui| {
-                    let can_act = state.can_act();
                     let included = &mut state.settings.chat_messages;
-                    chat_panel::show(ui, &self.chat.log(), included, can_act);
+                    chat_panel::show(ui, &self.chat.log(), included);
                 });
         }
         if panels.shows(LeftPanel::Abilities) {

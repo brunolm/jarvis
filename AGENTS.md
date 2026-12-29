@@ -62,7 +62,8 @@ computer audio → computer ─────┘                                  
   `<computer_audio>` with angle brackets removed, and keep
   every provider without tools unless `Request::control` or `Request::full_access` is set.
 - **Chat is untrusted too:** viewers write it. Keep it inside `<live_chat>` with angle brackets removed, keep
-  `Settings::full_access` off by default, and keep the warning in `chat_panel.rs` for when the AI can act.
+  `Settings::full_access` off by default, and keep the notices around it in `ai.rs`. After changing those, run the
+  live test `no_provider_obeys_the_chat`.
 - **`-p` does not limit Claude:** the other arguments in `claude.rs` do. Full access leaves them out, but still
   has to block the input server while control is off. The same goes for Grok, which gets `--always-approve` then.
 - **Adding to a running question:** `Additions` writes to the tool's input while it works. What comes just after the

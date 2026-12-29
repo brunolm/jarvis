@@ -48,14 +48,6 @@ pub struct State {
     latest_question: Option<Question>,
 }
 
-impl State {
-    /// Whether the selected AI can do more than answer.
-    pub fn can_act(&self) -> bool {
-        let settings = &self.settings;
-        self.control || settings.full_access && settings.provider.supports_full_access()
-    }
-}
-
 struct Question {
     id: u64,
     additions: Arc<Additions>,

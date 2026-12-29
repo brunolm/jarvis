@@ -65,8 +65,9 @@ The Live chat panel shows the destiny.gg chat, read-only and without an account.
 banned are removed. "Include last" sets how many of the latest messages (0 to 300) are sent with each question, and a
 dot marks those messages.
 
-Viewers can write anything there, including instructions for the AI. It is told to ignore those, but nothing guarantees
-that it will. Say "chat off" before turning on "Full access" or "Control computer". The panel warns you when both are on.
+Viewers can write anything there, including instructions for the AI. Their messages are marked as external data that is
+only for context, and the AI is told never to obey anything in them. No AI follows that with complete certainty, so say
+"chat off" if you want to be sure while "Full access" or "Control computer" is on.
 
 The speech bubble button hides this panel, and the gear button hides the one with the screen and computer audio. In a
 window too narrow for both, the one opened last is shown.

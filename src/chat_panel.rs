@@ -34,9 +34,8 @@ const RAINBOW: [Color32; 6] = [
     Color32::from_rgb(0xab, 0x9d, 0xf2),
 ];
 
-/// Marks the latest `included` messages, which would accompany a question. `can_act` is whether the AI that
-/// gets them can do more than answer.
-pub fn show(ui: &mut Ui, log: &Log, included: &mut usize, can_act: bool) {
+/// Marks the latest `included` messages, which would accompany a question.
+pub fn show(ui: &mut Ui, log: &Log, included: &mut usize) {
     let included_from = log.context_start(*included);
     heading(ui, "Live chat");
     match &log.connection {
@@ -62,15 +61,6 @@ pub fn show(ui: &mut Ui, log: &Log, included: &mut usize, can_act: bool) {
         }
     }
     included_slider(ui, included);
-    if can_act && *included > 0 {
-        ui.label(
-            RichText::new(
-                "Viewers could try to make the AI act on your computer. Say “chat off” to be safe.",
-            )
-            .size(12.0)
-            .color(ERROR),
-        );
-    }
     ui.add_space(8.0);
 
     ScrollArea::vertical()
