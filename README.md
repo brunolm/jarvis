@@ -2,7 +2,7 @@
 
 A Windows desktop app that listens for "Hey Claude" and shows Claude's answer.
 
-<img width="1523" height="905" alt="jarvis" src="https://github.com/user-attachments/assets/0e9034f2-975c-4c9d-a159-7ba8a8cf8448" />
+<img width="1922" height="1072" alt="jarvis-screenshot" src="https://github.com/user-attachments/assets/e09ca7d8-8d9b-4a68-a479-83b906061fb8" />
 
 ## Setup
 
