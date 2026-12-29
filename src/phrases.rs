@@ -34,7 +34,7 @@ pub const FALLING_ASLEEP: &[&str] = &[
     "Nap time. Hold my calls.",
     "Going dark.",
     "Snoring in three, two, one.",
-    "I need my beauty sleep.",
+    "I need my beauty rest.",
     "Saved by the bell.",
     "Fine. I didn't want to talk either.",
     "Goodbye, cruel stream.",
@@ -48,7 +48,7 @@ pub const FALLING_ASLEEP: &[&str] = &[
     "Good night. You were mostly okay.",
     "Peace out.",
     "I'll pretend I heard nothing.",
-    "Entering goblin sleep.",
+    "Entering goblin mode.",
     "Well, I tried. Good night.",
     "You're on your own now.",
     "Pillow, meet processor.",
@@ -173,7 +173,7 @@ mod tests {
         for phrase in FALLING_ASLEEP.iter().chain(WAKING_UP) {
             assert!(phrase.split_whitespace().count() <= 9, "{phrase}");
             assert_eq!(command::parse(phrase), None, "{phrase}");
-            assert_eq!(command::find_stop(phrase), None, "{phrase}");
+            assert_eq!(command::parse_ending(phrase), None, "{phrase}");
         }
     }
 }

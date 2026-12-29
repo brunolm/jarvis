@@ -1,10 +1,10 @@
 use chrono::{DateTime, Local};
 use eframe::egui::text::{LayoutJob, TextFormat};
 use eframe::egui::{
-    Color32, FontId, Frame, Label, Margin, RichText, ScrollArea, Ui, WidgetText, vec2,
+    Color32, FontId, Frame, Label, Margin, RichText, ScrollArea, Slider, Ui, WidgetText, vec2,
 };
 
-use crate::chat::{ChatMessage, Connection, Line, Log};
+use crate::chat::{ChatMessage, Connection, Line, Log, MAX_CONTEXT_MESSAGES};
 use crate::theme::{ACCENT, ACCENT_TEXT, ERROR, MUTED, TEXT, heading};
 
 const TEXT_SIZE: f32 = 14.0;
@@ -34,9 +34,10 @@ const RAINBOW: [Color32; 6] = [
     Color32::from_rgb(0xab, 0x9d, 0xf2),
 ];
 
-/// Marks the latest `included` messages, which would accompany a question.
-pub fn show(ui: &mut Ui, log: &Log, included: usize) {
-    let included_from = log.context_start(included);
+/// Marks the latest `included` messages, which would accompany a question. `can_act` is whether the AI that
+/// gets them can do more than answer.
+pub fn show(ui: &mut Ui, log: &Log, included: &mut usize, can_act: bool) {
+    let included_from = log.context_start(*included);
     heading(ui, "Live chat");
     match &log.connection {
         Connection::Connecting => {
@@ -48,17 +49,27 @@ pub fn show(ui: &mut Ui, log: &Log, included: usize) {
         Connection::Connected => {
             let sent = log.lines.range(included_from..);
             let count = sent.filter(|line| is_message(line)).count();
-            let summary = if included == 0 {
+            let summary = if *included == 0 {
                 "Not included in prompts".to_owned()
             } else {
                 format!("{count} messages included in prompts")
             };
             marked(
                 ui,
-                included > 0,
+                *included > 0,
                 RichText::new(summary).size(12.0).color(MUTED),
             );
         }
+    }
+    included_slider(ui, included);
+    if can_act && *included > 0 {
+        ui.label(
+            RichText::new(
+                "Viewers could try to make the AI act on your computer. Say “chat off” to be safe.",
+            )
+            .size(12.0)
+            .color(ERROR),
+        );
     }
     ui.add_space(8.0);
 
@@ -80,6 +91,19 @@ pub fn show(ui: &mut Ui, log: &Log, included: usize) {
                 marked(ui, index >= included_from && is_message(line), text);
             }
         });
+}
+
+fn included_slider(ui: &mut Ui, included: &mut usize) {
+    ui.horizontal(|ui| {
+        ui.label(RichText::new("Include last").size(14.0));
+        ui.spacing_mut().slider_width = 90.0;
+        ui.add(
+            Slider::new(included, 0..=MAX_CONTEXT_MESSAGES)
+                .suffix(" messages")
+                .trailing_fill(true),
+        )
+        .on_hover_text("How many of the latest chat messages to send along with each question");
+    });
 }
 
 fn is_message(line: &Line) -> bool {

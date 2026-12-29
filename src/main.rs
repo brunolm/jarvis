@@ -1,29 +1,51 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod ai;
 mod app;
+mod app_volumes;
 mod assistant;
 mod audio;
+mod background;
+mod button_icon;
 mod cancellation;
+mod caption_file;
+mod caption_panel;
 mod chat;
 mod chat_panel;
-mod claude;
+mod closeups;
 mod command;
+mod computer;
+mod computer_audio;
+mod control;
 mod conversation;
+mod conversation_view;
+mod copy_button;
+mod focus;
 mod help;
 mod history;
 mod icon_button;
+mod left_panels;
 mod listener;
 mod percent;
 mod phrases;
 mod playback;
 mod process;
+mod screen;
+mod screen_capture;
+mod screen_panel;
+mod sentence_buffer;
 mod sentences;
 mod session;
 mod settings;
+mod settings_row;
 mod space_between;
 mod speech;
+mod step;
+mod tempo;
 mod theme;
+mod timeline;
 mod toggle;
+mod transcript;
 mod voice;
 mod voices;
 mod whisper;
@@ -38,16 +60,19 @@ fn main() -> eframe::Result {
     let source = source_from_args();
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_inner_size([1080.0, 680.0])
+            .with_inner_size([1440.0, 860.0])
             .with_icon(icon())
             .with_min_inner_size([380.0, 360.0]),
+        persistence_path: process::data_folder()
+            .ok()
+            .map(|folder| folder.join("window.ron")),
         ..Default::default()
     };
 
     eframe::run_native(
         "Jarvis",
         options,
-        Box::new(|cc| Ok(Box::new(app::JarvisApp::new(cc, source)))),
+        Box::new(|cc| Ok(Box::new(app::App::new(cc, source)))),
     )
 }
 

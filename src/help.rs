@@ -2,49 +2,62 @@ use eframe::egui::{RichText, ScrollArea, Ui};
 
 use crate::theme::{ACCENT_TEXT, MUTED, heading};
 
-const COMMANDS: [(&str, &str); 8] = [
-    (
-        "Hey Claude, …",
-        "Ask anything, for example “Hey Claude, what day is today?”",
-    ),
-    (
-        "Hey Claude",
-        "Say it alone, then ask your question within 8 seconds.",
-    ),
-    (
-        "Claude, stop",
-        "Stop answering and talking right away. “Claude, place” also yelps like a dog.",
-    ),
-    (
-        "Claude, sleep",
-        "Say good night and sleep. Everything except “Claude, wake up” is ignored.",
-    ),
-    ("Claude, wake up", "Say hello and listen again."),
-    (
-        "Claude, reset",
-        "Forget the conversation and start a new one.",
-    ),
-    (
-        "Claude, chat on / off",
-        "Include recent chat messages with your questions, or leave them out.",
-    ),
-    (
-        "Claude, seriousness 50%",
-        "From 0% (only jokes) to 100% (brief and precise).",
-    ),
+struct Group {
+    title: &'static str,
+    commands: &'static [(&'static str, &'static str)],
+}
+
+const GROUPS: [Group; 5] = [
+    Group {
+        title: "Conversation",
+        commands: &[
+            ("Wake up", "start listening"),
+            ("Sleep", "stop listening"),
+            ("Mute / unmute", "your mic"),
+            ("Stop", "stop answering"),
+            ("Claude, place", "stop, with a dog yelp"),
+            ("Reset", "start a new one"),
+            ("Seriousness 50%", "0% jokes, 100% precise"),
+        ],
+    },
+    Group {
+        title: "Live chat",
+        commands: &[("Chat on / off", "include it in questions")],
+    },
+    Group {
+        title: "Other apps",
+        commands: &[("Focus", "turn them down"), ("Unfocus", "back to normal")],
+    },
+    Group {
+        title: "Screen",
+        commands: &[("Start / stop watching", "screens")],
+    },
+    Group {
+        title: "Computer audio",
+        commands: &[
+            ("Start / stop transcribing", "audio"),
+            ("Reset transcribing", "clear it"),
+        ],
+    },
 ];
 
 pub fn show(ui: &mut Ui) {
+    // Only needed in a very small window.
     ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
         heading(ui, "Voice commands");
-        ui.add_space(12.0);
-        for (phrase, effect) in COMMANDS {
-            ui.label(RichText::new(phrase).size(15.0).color(ACCENT_TEXT));
-            ui.label(RichText::new(effect).size(13.0));
+        for group in GROUPS {
             ui.add_space(10.0);
+            ui.label(RichText::new(group.title).size(12.0).color(MUTED));
+            for (phrase, effect) in group.commands {
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(RichText::new(*phrase).size(14.0).color(ACCENT_TEXT));
+                    ui.label(RichText::new(*effect).size(13.0));
+                });
+            }
         }
+        ui.add_space(12.0);
         ui.label(
-            RichText::new("“Jarvis” works in place of “Claude” everywhere. The controls at the top do the same as the spoken commands.")
+            RichText::new("Say a command on its own. You can talk over an answer.")
                 .size(12.0)
                 .color(MUTED),
         );

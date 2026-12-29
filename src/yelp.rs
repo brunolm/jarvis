@@ -32,7 +32,7 @@ impl Yelp {
 /// this short.
 fn play_on_request(requests: &Receiver<()>) {
     let samples = samples();
-    let queue = Arc::new(Mutex::new(Queue::default()));
+    let queue = Arc::new(Mutex::new(Queue::new()));
     let mut speaker: Option<Speaker> = None;
     loop {
         if !speaker.as_ref().is_some_and(Speaker::is_usable) {
@@ -42,7 +42,9 @@ fn play_on_request(requests: &Receiver<()>) {
             Ok(()) => {
                 if let Some(speaker) = &speaker {
                     let turn = queue.lock().unwrap().next_turn();
+                    speaker.begin_sentence(turn, 0.0);
                     speaker.play(turn, &samples);
+                    speaker.complete_sentence(turn);
                 }
             }
             Err(RecvTimeoutError::Timeout) => {}

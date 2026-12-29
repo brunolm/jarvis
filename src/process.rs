@@ -4,10 +4,10 @@ use std::os::windows::process::CommandExt;
 use std::path::PathBuf;
 use std::process::{Child, Command};
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use win32job::{ExtendedLimitInfo, Job};
 
-/// A helper program that never outlives Jarvis: Windows kills it when the job closes, even after a crash.
+/// A helper program that never outlives the app: Windows kills it when the job closes, even after a crash.
 pub struct Helper {
     pub child: Child,
     _job: Job,
@@ -34,8 +34,25 @@ impl Drop for Helper {
     }
 }
 
+/// Where settings, the conversation, and logs are kept.
+pub fn data_folder() -> Result<PathBuf> {
+    let folder = std::env::var_os("LOCALAPPDATA").context("LOCALAPPDATA is not set")?;
+    Ok(PathBuf::from(folder).join("Jarvis"))
+}
+
+/// Where pictures are while a program that cannot be sent them directly reads them.
+pub fn pictures_folder() -> Result<PathBuf> {
+    Ok(data_folder()?.join("pictures"))
+}
+
+/// Starts a program that may outlive the app.
+pub fn spawn_detached(command: &mut Command) -> io::Result<()> {
+    hide_console(command);
+    command.spawn().map(drop)
+}
+
 /// Keeps a console window from flashing up when a GUI app starts a command-line program.
-pub fn hide_console(command: &mut Command) {
+fn hide_console(command: &mut Command) {
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     command.creation_flags(CREATE_NO_WINDOW);
 }

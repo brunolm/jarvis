@@ -1,31 +1,37 @@
-use std::time::{Duration, Instant};
-
-use crate::command::{self, Command, Stop};
-
-const QUESTION_WINDOW: Duration = Duration::from_secs(8);
+use crate::command::{self, Command};
 
 #[derive(Debug, PartialEq)]
 pub enum Action {
     Ask(String),
+    /// Said while asleep: only for the transcript, and never answered.
+    WriteDown(String),
     Reset,
-    Stop(Stop),
+    Stop,
+    StopWithYelp,
     Sleep,
     Wake,
+    Mute(bool),
+    Transcribe(bool),
+    ClearTranscript,
+    Watch(bool),
+    Focus(bool),
     IncludeChat(bool),
     SetSeriousness(u8),
 }
 
-/// Decides what each utterance means given what was said before it.
+/// Decides what each utterance means given whether the assistant is awake and the user is muted.
 pub struct Session {
     active: bool,
-    question_deadline: Option<Instant>,
+    /// Only ever set while awake.
+    muted: bool,
 }
 
 impl Session {
+    /// Starts asleep, because everything said while awake is sent to an AI provider.
     pub fn new() -> Self {
         Self {
-            active: true,
-            question_deadline: None,
+            active: false,
+            muted: false,
         }
     }
 
@@ -35,47 +41,60 @@ impl Session {
 
     pub fn set_active(&mut self, active: bool) {
         self.active = active;
-        self.question_deadline = None;
+        self.muted = false;
     }
 
-    pub fn is_awaiting_question(&self, now: Instant) -> bool {
-        self.question_deadline
-            .is_some_and(|deadline| now <= deadline)
+    pub fn is_muted(&self) -> bool {
+        self.muted
+    }
+
+    /// Ignores the user until unmuted, without ending an answer as sleeping does.
+    pub fn set_muted(&mut self, muted: bool) {
+        self.muted = muted && self.active;
+    }
+
+    /// Whether what the user says gets a response.
+    pub fn is_attentive(&self) -> bool {
+        self.active && !self.muted
     }
 
     /// Returns what the app should do about this utterance, if anything.
-    ///
-    /// `started` and `ended` are when the speech itself happened, so a long question that began
-    /// inside the window still counts.
-    pub fn hear(&mut self, transcript: &str, started: Instant, ended: Instant) -> Option<Action> {
+    pub fn hear(&mut self, transcript: &str) -> Option<Action> {
         let command = command::parse(transcript);
-
         if !self.active {
-            if command != Some(Command::Wake) {
-                return None;
-            }
-            self.set_active(true);
-            return Some(Action::Wake);
+            return match command {
+                Some(Command::Wake) => {
+                    self.active = true;
+                    Some(Action::Wake)
+                }
+                Some(Command::Focus(on)) => Some(Action::Focus(on)),
+                Some(_) => None,
+                None => Some(Action::WriteDown(transcript.to_owned())),
+            };
         }
-
-        let was_awaiting = self.is_awaiting_question(started);
-        self.question_deadline = None;
+        if self.muted && command != Some(Command::Mute(false)) {
+            return None;
+        }
         match command {
-            Some(Command::Ask(question)) => Some(Action::Ask(question)),
-            Some(Command::Address) => {
-                self.question_deadline = Some(ended + QUESTION_WINDOW);
-                None
+            Some(Command::Mute(on)) => {
+                self.muted = on;
+                Some(Action::Mute(on))
             }
             Some(Command::Sleep) => {
-                self.set_active(false);
+                self.active = false;
                 Some(Action::Sleep)
             }
             Some(Command::Reset) => Some(Action::Reset),
-            Some(Command::IncludeChat(include)) => Some(Action::IncludeChat(include)),
+            Some(Command::Stop) => Some(Action::Stop),
+            Some(Command::Place) => Some(Action::StopWithYelp),
+            Some(Command::IncludeChat(on)) => Some(Action::IncludeChat(on)),
             Some(Command::Seriousness(level)) => Some(Action::SetSeriousness(level)),
-            Some(Command::Stop(stop)) => Some(Action::Stop(stop)),
+            Some(Command::Transcribe(on)) => Some(Action::Transcribe(on)),
+            Some(Command::Watch(on)) => Some(Action::Watch(on)),
+            Some(Command::Focus(on)) => Some(Action::Focus(on)),
+            Some(Command::ClearTranscript) => Some(Action::ClearTranscript),
             Some(Command::Wake) => None,
-            None => was_awaiting.then(|| Action::Ask(transcript.to_owned())),
+            None => Some(Action::Ask(transcript.to_owned())),
         }
     }
 }
@@ -84,97 +103,70 @@ impl Session {
 mod tests {
     use super::*;
 
-    fn hear(session: &mut Session, transcript: &str, at: Instant) -> Option<Action> {
-        session.hear(transcript, at, at + Duration::from_secs(1))
-    }
-
     #[test]
-    fn sleeping_ignores_everything_but_wake_up() {
-        let now = Instant::now();
+    fn asleep_it_answers_nothing() {
         let mut session = Session::new();
-
-        assert_eq!(hear(&mut session, "Claude sleep", now), Some(Action::Sleep));
+        for said in ["What day is it?", "When should I wake up?"] {
+            assert_eq!(session.hear(said), Some(Action::WriteDown(said.into())));
+        }
+        assert_eq!(session.hear("Reset"), None);
+        assert_eq!(session.hear("Focus."), Some(Action::Focus(true)));
+        assert_eq!(session.hear("Unfocus."), Some(Action::Focus(false)));
         assert!(!session.is_active());
-        assert_eq!(hear(&mut session, "Hey Claude, what day is it?", now), None);
-        assert_eq!(hear(&mut session, "Hey Claude", now), None);
-        assert!(!session.is_active());
 
-        assert_eq!(
-            hear(&mut session, "Claude, wake up", now),
-            Some(Action::Wake)
-        );
+        assert_eq!(session.hear("Wake up."), Some(Action::Wake));
         assert!(session.is_active());
+    }
+
+    #[test]
+    fn awake_it_answers_everything_until_told_to_sleep() {
+        let mut session = Session::new();
+        session.set_active(true);
+        for said in ["What day is it?", "Tell me more.", "And tomorrow?"] {
+            assert_eq!(session.hear(said), Some(Action::Ask(said.into())));
+        }
+        assert_eq!(session.hear("Wake up"), None);
+        assert_eq!(session.hear("Focus"), Some(Action::Focus(true)));
+        assert_eq!(session.hear("Stop"), Some(Action::Stop));
+        assert_eq!(session.hear("Claude, place"), Some(Action::StopWithYelp));
+        assert_eq!(session.hear("Chat off"), Some(Action::IncludeChat(false)));
         assert_eq!(
-            hear(&mut session, "Hey Claude, what day is it?", now),
-            Some(Action::Ask("what day is it?".into()))
+            session.hear("Seriousness 50%"),
+            Some(Action::SetSeriousness(50))
         );
-    }
+        assert_eq!(session.hear("Reset"), Some(Action::Reset));
 
-    #[test]
-    fn question_may_follow_the_greeting_after_a_pause() {
-        let now = Instant::now();
-        let mut session = Session::new();
-
-        hear(&mut session, "Hey Claude", now);
-        let question = hear(
-            &mut session,
-            "What day is it?",
-            now + Duration::from_secs(5),
-        );
-        assert_eq!(question, Some(Action::Ask("What day is it?".into())));
-
-        let chatter = hear(
-            &mut session,
-            "Dinner is ready",
-            now + Duration::from_secs(6),
-        );
-        assert_eq!(chatter, None);
-    }
-
-    #[test]
-    fn resets_only_while_active() {
-        let now = Instant::now();
-        let mut session = Session::new();
-
+        assert_eq!(session.hear("Sleep."), Some(Action::Sleep));
         assert_eq!(
-            hear(&mut session, "Claude, reset", now),
-            Some(Action::Reset)
-        );
-        session.set_active(false);
-        assert_eq!(hear(&mut session, "Claude, reset", now), None);
-    }
-
-    #[test]
-    fn greeting_expires() {
-        let now = Instant::now();
-        let mut session = Session::new();
-
-        hear(&mut session, "Hey Claude", now);
-        assert_eq!(
-            hear(
-                &mut session,
-                "Dinner is ready",
-                now + Duration::from_secs(30)
-            ),
-            None
+            session.hear("Tell me more."),
+            Some(Action::WriteDown("Tell me more.".into()))
         );
     }
 
     #[test]
-    fn deactivating_cancels_a_pending_greeting() {
-        let now = Instant::now();
+    fn muted_it_only_obeys_unmute() {
         let mut session = Session::new();
+        assert_eq!(session.hear("Mute"), None);
+        session.set_active(true);
+        assert_eq!(session.hear("Mute."), Some(Action::Mute(true)));
+        for said in ["What day is it?", "Stop", "Sleep", "Reset", "Focus"] {
+            assert_eq!(session.hear(said), None, "{said}");
+        }
+        assert!(session.is_active() && !session.is_attentive());
 
-        hear(&mut session, "Hey Claude", now);
+        assert_eq!(session.hear("Unmute."), Some(Action::Mute(false)));
+        assert!(session.is_attentive());
+    }
+
+    #[test]
+    fn waking_up_never_starts_muted() {
+        let mut session = Session::new();
+        session.set_muted(true);
+        assert!(!session.is_muted());
+        session.set_active(true);
+        session.set_muted(true);
         session.set_active(false);
         session.set_active(true);
-        assert_eq!(
-            hear(
-                &mut session,
-                "Dinner is ready",
-                now + Duration::from_secs(2)
-            ),
-            None
-        );
+        assert!(session.is_attentive());
     }
 }

@@ -5,7 +5,7 @@ use eframe::egui::{
     Stroke, Style, Ui, Visuals, style::WidgetVisuals, vec2,
 };
 
-/// Colors and shapes of destiny.gg.
+/// The palette.
 pub const BACKGROUND: Color32 = Color32::from_rgb(0x11, 0x11, 0x13);
 pub const SURFACE: Color32 = Color32::from_rgb(0x18, 0x19, 0x1b);
 pub const SURFACE_HOVERED: Color32 = Color32::from_rgb(0x27, 0x2a, 0x2d);
